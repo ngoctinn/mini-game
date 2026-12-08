@@ -13,6 +13,6 @@ export function validateVietnamesePhone(raw: string): boolean {
 
 export function maskPhone(raw: string): string {
   const clean = normalizePhone(raw);
-  if (clean.length < 7) return clean;
-  return `${clean.slice(0, 4)}***${clean.slice(-3)}`;
+  if (clean.length < 3) return '***';
+  return `*******${clean.slice(-3)}`;
 }

@@ -79,41 +79,37 @@ export function EntryForm({
     <section className="mx-auto max-w-[960px] px-4 py-6 sm:px-6 sm:py-10">
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-5 space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-lime px-3.5 py-1 text-sm font-semibold">
-            <span>Phồn Vinh Technology</span>
-          </div>
-
           <h1 className="text-4xl leading-[1.02] sm:text-5xl">
             Thử thách Lật Thẻ
           </h1>
 
           <p className="text-base text-muted leading-relaxed">
-            Tìm đủ 8 cặp thiết bị công nghệ trong thời gian ngắn nhất để ghi tên lên bảng xếp hạng.
+            Tìm đủ 10 cặp hình giống nhau nhanh nhất để ghi tên lên bảng xếp hạng.
           </p>
 
           <ul className="space-y-3 pt-1">
-            <li className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
+            <li className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
                 <ShieldCheck className="h-4 w-4" />
               </span>
-              <span className="text-sm leading-relaxed">
-                Mỗi số điện thoại có tối đa <strong>2 lượt chơi</strong>. Bấm Bắt đầu sẽ tính 1 lượt ngay.
+              <span className="text-sm leading-snug">
+                <strong>Tối đa 2 lượt / SĐT</strong> — Bấm Bắt đầu là tính 1 lượt.
               </span>
             </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
+            <li className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
                 <Timer className="h-4 w-4" />
               </span>
-              <span className="text-sm leading-relaxed">
-                Không giới hạn thời gian. Hệ thống ghi nhận thời gian hoàn thành và số lần lật thẻ.
+              <span className="text-sm leading-snug">
+                <strong>Không giới hạn thời gian</strong> — Lật đủ 10 cặp để hoàn thành.
               </span>
             </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
+            <li className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
                 <Trophy className="h-4 w-4" />
               </span>
-              <span className="text-sm leading-relaxed">
-                Bảng xếp hạng lấy thành tích tốt nhất trong 2 lượt, ưu tiên thời gian ngắn nhất.
+              <span className="text-sm leading-snug">
+                <strong>Xếp hạng theo tốc độ</strong> — Tính thành tích tốt nhất trong 2 lượt.
               </span>
             </li>
           </ul>

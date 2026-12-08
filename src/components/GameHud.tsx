@@ -19,7 +19,7 @@ export function GameHud({
   totalPairs,
 }: GameHudProps) {
   return (
-    <div className="mx-auto mb-4 max-w-[540px] rounded-2xl border-2 border-ink bg-surface px-3.5 py-2.5 shadow-[var(--shadow-hard-sm)]">
+    <div className="mx-auto mb-4 max-w-[660px] rounded-2xl border-2 border-ink bg-surface px-3.5 py-2.5 shadow-[var(--shadow-hard-sm)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="truncate text-sm font-semibold max-w-[140px] sm:max-w-[200px]">

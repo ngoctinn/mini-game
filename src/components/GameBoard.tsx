@@ -38,8 +38,8 @@ export function GameBoard({
         totalPairs={totalPairs}
       />
 
-      <div className="relative mx-auto max-w-[540px]">
-        <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5">
+      <div className="relative mx-auto max-w-[660px]">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 sm:gap-3">
           {cards.map((card) => (
             <CardTile
               key={card.uid}

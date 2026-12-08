@@ -85,8 +85,8 @@ function normalizePhone(raw) {
 
 function maskPhone(phone) {
   const clean = normalizePhone(phone);
-  if (clean.length < 7) return clean;
-  return clean.slice(0, 4) + '***' + clean.slice(-3);
+  if (clean.length < 3) return '***';
+  return '*******' + clean.slice(-3);
 }
 
 function findPlayerRow(playersSheet, phone) {

@@ -6,10 +6,12 @@ import card05 from '../assets/cards/card-05.svg';
 import card06 from '../assets/cards/card-06.svg';
 import card07 from '../assets/cards/card-07.svg';
 import card08 from '../assets/cards/card-08.svg';
+import card09 from '../assets/cards/card-09.svg';
+import card10 from '../assets/cards/card-10.svg';
 import cardBack from '../assets/cards/card-back.svg';
 import type { CardItem } from '../types/game';
 
-export const PAIR_COUNT = 8;
+export const PAIR_COUNT = 10;
 
 export const CARD_BACK_IMAGE = cardBack;
 
@@ -22,4 +24,6 @@ export const CARD_DECK: CardItem[] = [
   { id: 'enterprise-laptop', label: 'Laptop doanh nghiệp', image: card06 },
   { id: 'touch-controller', label: 'Bảng điều khiển', image: card07 },
   { id: 'usb-hub', label: 'Trạm kết nối Hub', image: card08 },
+  { id: 'conference-mic', label: 'Micro hội nghị', image: card09 },
+  { id: 'av-switch', label: 'Bộ chuyển mạch AV', image: card10 },
 ];

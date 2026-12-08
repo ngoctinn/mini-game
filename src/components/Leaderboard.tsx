@@ -31,9 +31,12 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
     fetchBoard();
   }, [fetchBoard]);
 
-  const maskedHighlight = highlightPhone
-    ? `${highlightPhone.slice(0, 4)}***${highlightPhone.slice(-3)}`
-    : null;
+  const formatLast3Phone = (raw: string) => {
+    const last3 = raw.replace(/\D/g, '').slice(-3);
+    return last3 ? `*******${last3}` : '***';
+  };
+
+  const highlightLast3 = highlightPhone ? formatLast3Phone(highlightPhone) : null;
 
   return (
     <section className="mx-auto max-w-[960px] px-4 py-6 sm:px-6 sm:py-10">
@@ -111,8 +114,9 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
               </thead>
               <tbody>
                 {entries.map((entry) => {
+                  const displayPhone = formatLast3Phone(entry.maskedPhone);
                   const isTop1 = entry.rank === 1;
-                  const isMe = maskedHighlight && entry.maskedPhone === maskedHighlight;
+                  const isMe = highlightLast3 && displayPhone === highlightLast3;
                   return (
                     <tr
                       key={`${entry.rank}-${entry.maskedPhone}`}
@@ -124,7 +128,7 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
                       <td className="px-4 py-3">
                         <div className="font-semibold">{entry.fullName}</div>
                         <div className="text-xs text-muted tabular-nums">
-                          {entry.maskedPhone}
+                          {displayPhone}
                           <span className="sm:hidden"> — {entry.company}</span>
                         </div>
                       </td>
