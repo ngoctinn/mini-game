@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Play, ShieldCheck, Timer, Trophy, AlertCircle } from 'lucide-react';
+import { Play, Trophy, AlertCircle, Check } from 'lucide-react';
+import { CARD_BACK_IMAGE, CARD_DECK } from '../data/cards';
 import type { PlayerInfo } from '../types/game';
 import { normalizePhone, validateVietnamesePhone } from '../utils/phone';
 
@@ -59,34 +60,82 @@ export function EntryForm({
     <section className="mx-auto max-w-[960px] px-4 py-6 sm:px-6 sm:py-10">
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-5 space-y-5">
-          <h1 className="text-4xl leading-[1.02] sm:text-5xl">
-            Thử thách Lật Thẻ
-          </h1>
+          <div>
+            <h1 className="text-4xl leading-[1.02] sm:text-5xl">
+              Thử thách Lật Thẻ
+            </h1>
+            <p className="mt-2.5 text-base text-muted leading-relaxed">
+              Tìm đủ 10 cặp hình giống nhau nhanh nhất để ghi tên lên bảng xếp hạng.
+            </p>
+          </div>
 
-          <p className="text-base text-muted leading-relaxed">
-            Tìm đủ 10 cặp hình giống nhau nhanh nhất để ghi tên lên bảng xếp hạng.
-          </p>
+          {/* Minh họa trực quan cơ chế lật thẻ */}
+          <div
+            aria-label="Minh họa cách lật tìm cặp thẻ giống nhau"
+            className="flex items-center gap-2.5"
+          >
+            <div className="h-16 w-16 shrink-0 rounded-2xl border-2 border-ink bg-blue p-1.5 shadow-[var(--shadow-hard-sm)]">
+              <img
+                src={CARD_BACK_IMAGE}
+                alt="Thẻ úp"
+                className="h-full w-full object-contain"
+              />
+            </div>
 
-          <ul className="space-y-3 pt-1">
-            <li className="flex items-center gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
-                <ShieldCheck className="h-4 w-4" />
+            <span className="text-sm font-bold text-muted" aria-hidden="true">→</span>
+
+            <div className="relative h-16 w-16 shrink-0 rounded-2xl border-2 border-ink bg-lime p-1.5 shadow-[var(--shadow-hard-sm)]">
+              <img
+                src={CARD_DECK[0].image}
+                alt="Thẻ mở 1"
+                className="h-full w-full object-contain"
+              />
+            </div>
+
+            <div className="relative h-16 w-16 shrink-0 rounded-2xl border-2 border-ink bg-lime p-1.5 shadow-[var(--shadow-hard-sm)]">
+              <img
+                src={CARD_DECK[0].image}
+                alt="Thẻ mở 2 khớp cặp"
+                className="h-full w-full object-contain"
+              />
+              <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-jade text-surface">
+                <Check className="h-3.5 w-3.5 stroke-[3]" />
               </span>
-              <span className="text-sm font-semibold">Tối đa 2 lượt / SĐT</span>
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
-                <Timer className="h-4 w-4" />
+            </div>
+          </div>
+
+          {/* 3 bước chơi trực quan, gọn nhẹ */}
+          <ol className="space-y-2.5">
+            <li className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent text-xs font-bold tabular-nums">
+                1
               </span>
-              <span className="text-sm font-semibold">Không giới hạn thời gian</span>
+              <div className="text-sm leading-snug">
+                <span className="font-bold">Điền thông tin</span>
+                <p className="text-muted">Mỗi SĐT có tối đa 2 lượt chơi.</p>
+              </div>
             </li>
-            <li className="flex items-center gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
-                <Trophy className="h-4 w-4" />
+
+            <li className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-citrine text-xs font-bold tabular-nums">
+                2
               </span>
-              <span className="text-sm font-semibold">Xếp hạng theo tốc độ</span>
+              <div className="text-sm leading-snug">
+                <span className="font-bold">Lật tìm 10 cặp thẻ</span>
+                <p className="text-muted">Không giới hạn thời gian, bấm Bắt đầu là tính giờ.</p>
+              </div>
             </li>
-          </ul>
+
+            <li className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-lime text-xs font-bold tabular-nums">
+                3
+              </span>
+              <div className="text-sm leading-snug">
+                <span className="font-bold">Ghi danh bảng xếp hạng</span>
+                <p className="text-muted">Lấy thời gian nhanh nhất trong 2 lượt.</p>
+              </div>
+            </li>
+          </ol>
         </div>
 
         <div className="lg:col-span-7">
