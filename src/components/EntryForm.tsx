@@ -92,25 +92,19 @@ export function EntryForm({
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
                 <ShieldCheck className="h-4 w-4" />
               </span>
-              <span className="text-sm leading-snug">
-                <strong>Tối đa 2 lượt / SĐT</strong> — Bấm Bắt đầu là tính 1 lượt.
-              </span>
+              <span className="text-sm font-semibold">Tối đa 2 lượt / SĐT</span>
             </li>
             <li className="flex items-center gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
                 <Timer className="h-4 w-4" />
               </span>
-              <span className="text-sm leading-snug">
-                <strong>Không giới hạn thời gian</strong> — Lật đủ 10 cặp để hoàn thành.
-              </span>
+              <span className="text-sm font-semibold">Không giới hạn thời gian</span>
             </li>
             <li className="flex items-center gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
                 <Trophy className="h-4 w-4" />
               </span>
-              <span className="text-sm leading-snug">
-                <strong>Xếp hạng theo tốc độ</strong> — Tính thành tích tốt nhất trong 2 lượt.
-              </span>
+              <span className="text-sm font-semibold">Xếp hạng theo tốc độ</span>
             </li>
           </ul>
         </div>
