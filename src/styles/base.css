@@ -1,0 +1,197 @@
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-head);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+.brut-panel {
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-hard);
+}
+
+.brut-btn-brand,
+.brut-btn-dark,
+.brut-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.35rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-ink);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: transform var(--dur-micro) ease, box-shadow var(--dur-micro) ease,
+    background-color var(--dur-micro) ease;
+}
+
+.brut-btn-brand {
+  background-color: var(--color-accent);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.brut-btn-brand:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-hard);
+}
+
+.brut-btn-brand:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--color-ink);
+}
+
+.brut-btn-dark {
+  background-color: var(--color-ink);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-hard-accent);
+}
+
+.brut-btn-dark:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+}
+
+.brut-btn-dark:active:not(:disabled) {
+  transform: translate(2px, 2px);
+}
+
+.brut-btn-outline {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.brut-btn-outline:hover:not(:disabled) {
+  background-color: var(--color-surface-warm);
+  transform: translate(-1px, -1px);
+}
+
+.brut-btn-outline:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--color-ink);
+}
+
+.brut-btn-brand:disabled,
+.brut-btn-dark:disabled,
+.brut-btn-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.brut-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.625rem 0.875rem;
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  font-size: 1rem;
+  color: var(--color-ink);
+  transition: box-shadow var(--dur-micro) ease, background-color var(--dur-micro) ease;
+}
+
+.brut-input::placeholder {
+  color: var(--color-muted);
+}
+
+.brut-input:focus {
+  outline: none;
+  box-shadow: var(--shadow-hard-sm);
+  background-color: var(--color-surface-warm);
+}
+
+/* 3D Card Flip */
+.card-perspective {
+  perspective: 900px;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-flip) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--radius-card);
+  border: 2px solid var(--color-ink);
+  box-shadow: var(--shadow-hard-sm);
+  overflow: hidden;
+}
+
+.card-face-front {
+  transform: rotateY(180deg);
+  background-color: var(--color-surface);
+}
+
+.card-face-front.is-matched {
+  background-color: var(--color-lime);
+}
+
+.card-face-front.is-mismatch {
+  background-color: var(--color-surface-warm);
+  border-color: var(--color-coral);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-inner {
+    transition: opacity var(--dur-micro) ease;
+    transform-style: flat;
+  }
+
+  .card-inner.is-flipped {
+    transform: none;
+  }
+
+  .card-face-front {
+    transform: none;
+    opacity: 0;
+  }
+
+  .card-inner.is-flipped .card-face-front {
+    opacity: 1;
+  }
+
+  .card-inner.is-flipped .card-face-back {
+    opacity: 0;
+  }
+}

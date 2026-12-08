@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" rx="16" fill="#3a6ea5"/>
+  <path d="M0 30h120M0 60h120M0 90h120M30 0v120M60 0v120M90 0v120" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>
+  <rect x="34" y="34" width="52" height="52" rx="14" fill="#ff8800" stroke="#1e1e1e" stroke-width="3.5"/>
+  <text x="60" y="67" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="22" fill="#1e1e1e">PV</text>
+</svg>

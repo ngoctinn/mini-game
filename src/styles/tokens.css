@@ -1,0 +1,56 @@
+/* Hallmark · shape: app screen · genre: playful · theme: biios-editorial (custom) · signature: 4x4 neo-brutalist card grid · contrast: pass · v2.0.0 */
+/* Critique: Warm cream canvas (#fff9f4) with 2px ink borders and hard offset shadows; no blur shadows, no eyebrows, no emoji icons, tabular numerals on HUD and leaderboard. */
+
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-warm: var(--color-surface-warm);
+  --color-ink: var(--color-ink);
+  --color-muted: var(--color-muted);
+  --color-line: var(--color-line);
+  --color-accent: var(--color-accent);
+  --color-lime: var(--color-lime);
+  --color-citrine: var(--color-citrine);
+  --color-blue: var(--color-blue);
+  --color-blue-soft: var(--color-blue-soft);
+  --color-coral: var(--color-coral);
+  --color-jade: var(--color-jade);
+  --font-head: var(--font-head);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+:root {
+  --color-canvas: #fff9f4;
+  --color-surface: #ffffff;
+  --color-surface-warm: #fff1e0;
+  --color-ink: #1e1e1e;
+  --color-muted: #6a655d;
+  --color-line: #e3e3e0;
+
+  --color-accent: #ff8800;
+  --color-lime: #d5f170;
+  --color-citrine: #f0d80b;
+  --color-blue: #3a6ea5;
+  --color-blue-soft: #e8eff7;
+  --color-coral: #f74445;
+  --color-jade: #34ad6c;
+
+  --font-head: 'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --shadow-hard-sm: 3px 3px 0 var(--color-ink);
+  --shadow-hard: 4px 4px 0 var(--color-ink);
+  --shadow-hard-lg: 6px 6px 0 var(--color-ink);
+  --shadow-hard-accent: 3px 3px 0 var(--color-accent);
+
+  --radius-pill: 9999px;
+  --radius-panel: 24px;
+  --radius-card: 16px;
+
+  --dur-micro: 140ms;
+  --dur-flip: 360ms;
+}
