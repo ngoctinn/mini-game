@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Play, ShieldCheck, Timer, Trophy, AlertCircle } from 'lucide-react';
-import { checkPlayer } from '../services/api';
 import type { PlayerInfo } from '../types/game';
 import { normalizePhone, validateVietnamesePhone } from '../utils/phone';
-import { formatDuration } from '../utils/format';
 
 interface EntryFormProps {
-  onStart: (player: PlayerInfo) => Promise<boolean>;
+  onStart: (player: PlayerInfo) => Promise<{ ok: boolean; outOfTurns?: boolean }>;
   isStarting: boolean;
   serverError: string | null;
   onOpenLeaderboard: () => void;
@@ -22,18 +20,12 @@ export function EntryForm({
   const [phone, setPhone] = useState('');
   const [company, setCompany] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const [isChecking, setIsChecking] = useState(false);
-  const [exhaustedInfo, setExhaustedInfo] = useState<{
-    bestTimeMs: number | null;
-    bestFlips: number | null;
-  } | null>(null);
-
-  const busy = isChecking || isStarting;
+  const [isExhausted, setIsExhausted] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
-    setExhaustedInfo(null);
+    setIsExhausted(false);
 
     const cleanName = fullName.trim();
     const cleanCompany = company.trim();
@@ -52,26 +44,14 @@ export function EntryForm({
       return;
     }
 
-    setIsChecking(true);
-    try {
-      const check = await checkPlayer(cleanPhone);
-      if (!check.eligible) {
-        setExhaustedInfo({
-          bestTimeMs: check.bestTimeMs ?? null,
-          bestFlips: check.bestFlips ?? null,
-        });
-        setIsChecking(false);
-        return;
-      }
-      setIsChecking(false);
-      await onStart({
-        fullName: cleanName,
-        phone: cleanPhone,
-        company: cleanCompany,
-      });
-    } catch {
-      setFormError('Không thể kiểm tra thông tin người chơi. Vui lòng thử lại.');
-      setIsChecking(false);
+    const res = await onStart({
+      fullName: cleanName,
+      phone: cleanPhone,
+      company: cleanCompany,
+    });
+
+    if (res.outOfTurns) {
+      setIsExhausted(true);
     }
   }
 
@@ -110,7 +90,7 @@ export function EntryForm({
         </div>
 
         <div className="lg:col-span-7">
-          {exhaustedInfo ? (
+          {isExhausted ? (
             <div className="brut-panel p-6 sm:p-8 bg-surface-warm space-y-5">
               <div className="flex items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-coral text-surface">
@@ -124,23 +104,6 @@ export function EntryForm({
                 </div>
               </div>
 
-              {exhaustedInfo.bestTimeMs !== null && (
-                <div className="grid grid-cols-2 gap-3 rounded-2xl border-2 border-ink bg-surface p-4">
-                  <div>
-                    <p className="text-xs text-muted">Thành tích tốt nhất</p>
-                    <p className="mt-1 text-2xl font-bold tabular-nums">
-                      {formatDuration(exhaustedInfo.bestTimeMs)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted">Số lần lật</p>
-                    <p className="mt-1 text-2xl font-bold tabular-nums">
-                      {exhaustedInfo.bestFlips ?? 0}
-                    </p>
-                  </div>
-                </div>
-              )}
-
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
@@ -148,11 +111,11 @@ export function EntryForm({
                   className="brut-btn-dark"
                 >
                   <Trophy className="h-4 w-4" />
-                  <span>Xem bảng xếp hạng</span>
+                  <span>Bảng xếp hạng</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setExhaustedInfo(null)}
+                  onClick={() => setIsExhausted(false)}
                   className="brut-btn-outline"
                 >
                   Nhập số khác
@@ -175,7 +138,7 @@ export function EntryForm({
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ví dụ: Nguyễn Văn An"
                   className="brut-input"
-                  disabled={busy}
+                  disabled={isStarting}
                 />
               </div>
 
@@ -192,7 +155,7 @@ export function EntryForm({
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Ví dụ: 0912345678"
                   className="brut-input tabular-nums"
-                  disabled={busy}
+                  disabled={isStarting}
                 />
               </div>
 
@@ -208,7 +171,7 @@ export function EntryForm({
                   onChange={(e) => setCompany(e.target.value)}
                   placeholder="Ví dụ: Công ty TNHH Phồn Vinh"
                   className="brut-input"
-                  disabled={busy}
+                  disabled={isStarting}
                 />
               </div>
 
@@ -224,11 +187,11 @@ export function EntryForm({
 
               <button
                 type="submit"
-                disabled={busy}
+                disabled={isStarting}
                 className="brut-btn-brand w-full text-base"
               >
                 <Play className="h-4 w-4 fill-current" />
-                <span>{busy ? 'Đang chuẩn bị bàn chơi...' : 'Bắt đầu chơi'}</span>
+                <span>{isStarting ? 'Đang vào bàn chơi...' : 'Bắt đầu chơi'}</span>
               </button>
             </form>
           )}

@@ -182,14 +182,6 @@ function handleStartAttempt(body) {
       players.appendRow([phone, fullName, company, attemptsUsed, '', '', nowIso]);
     }
 
-    // Đánh dấu các lượt IN_PROGRESS cũ (nếu có) thành ABANDONED
-    const attemptRows = attempts.getDataRange().getValues();
-    for (let i = 1; i < attemptRows.length; i++) {
-      if (String(attemptRows[i][1]) === phone && String(attemptRows[i][3]) === 'IN_PROGRESS') {
-        attempts.getRange(i + 1, 4).setValue('ABANDONED');
-      }
-    }
-
     const attemptId = Utilities.getUuid();
     const sessionToken = Utilities.getUuid();
 

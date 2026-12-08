@@ -47,6 +47,11 @@ export function useMemoryGame() {
   const selectedUidsRef = useRef<string[]>([]);
   const lockBoardRef = useRef(false);
 
+  // Preload toàn bộ ảnh thẻ ngay khi mở trang để không chờ khi bấm Bắt đầu
+  useEffect(() => {
+    preloadImages([CARD_BACK_IMAGE, ...CARD_DECK.map((c) => c.image)]);
+  }, []);
+
   // Khôi phục phiên đang chơi nếu người chơi F5
   useEffect(() => {
     const saved = loadSession();
@@ -78,13 +83,15 @@ export function useMemoryGame() {
     setIsStarting(true);
 
     try {
-      await preloadImages([CARD_BACK_IMAGE, ...CARD_DECK.map((c) => c.image)]);
       const res = await startAttempt(info.phone, info.fullName, info.company);
 
       if (!res.ok || !res.attemptId || !res.sessionToken || !res.startedAt) {
-        setError(res.message || 'Không thể bắt đầu lượt chơi.');
+        const isOutOfTurns = res.error === 'OUT_OF_TURNS';
+        if (!isOutOfTurns) {
+          setError(res.message || 'Không thể bắt đầu lượt chơi.');
+        }
         setIsStarting(false);
-        return false;
+        return { ok: false, outOfTurns: isOutOfTurns };
       }
 
       const deck = createShuffledDeck(CARD_DECK);
@@ -112,11 +119,11 @@ export function useMemoryGame() {
       setResult(null);
       setPhase('playing');
       setIsStarting(false);
-      return true;
+      return { ok: true };
     } catch {
       setError('Lỗi kết nối máy chủ. Vui lòng thử lại.');
       setIsStarting(false);
-      return false;
+      return { ok: false };
     }
   }, []);
 
