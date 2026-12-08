@@ -63,7 +63,7 @@ export function ResultPanel({
 
         {!canPlaySecondTurn && (
           <div className="rounded-2xl border-2 border-ink bg-citrine px-4 py-3 text-sm font-semibold">
-            Bạn đã hết lượt chơi. Cảm ơn bạn đã tham gia thử thách cùng Phồn Vinh Technology!
+            Bạn đã hết lượt chơi.
           </div>
         )}
 
@@ -76,18 +76,9 @@ export function ResultPanel({
               className="brut-btn-brand"
             >
               <Play className="h-4 w-4 fill-current" />
-              <span>{isStarting ? 'Đang tạo lượt 2...' : 'Chơi lượt 2 để phá kỷ lục'}</span>
+              <span>{isStarting ? 'Đang tạo lượt...' : 'Chơi lại'}</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onOpenLeaderboard}
-            className="brut-btn-dark"
-          >
-            <Trophy className="h-4 w-4" />
-            <span>Xem bảng xếp hạng</span>
-          </button>
 
           <button
             type="button"
@@ -96,6 +87,15 @@ export function ResultPanel({
           >
             <RotateCcw className="h-4 w-4" />
             <span>Đổi người chơi</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenLeaderboard}
+            className="brut-btn-dark"
+          >
+            <Trophy className="h-4 w-4" />
+            <span>Bảng xếp hạng</span>
           </button>
         </div>
       </div>
