@@ -12,6 +12,8 @@ export const IS_DEMO_MODE = !GAS_URL;
 
 const DEMO_STORAGE_KEY = 'pv_memory_demo_db_v1';
 const MAX_ATTEMPTS = 2;
+const REQUEST_TIMEOUT_MS = 15000;
+const LEADERBOARD_CACHE_TTL_MS = 15000;
 
 interface DemoPlayerRecord {
   phone: string;
@@ -35,6 +37,17 @@ interface DemoDb {
   attempts: Record<string, DemoAttemptRecord>;
 }
 
+let leaderboardCache: { entries: LeaderboardEntry[]; timestamp: number } | null = null;
+
+export function getCachedLeaderboard(): LeaderboardEntry[] | null {
+  if (!leaderboardCache) return null;
+  return leaderboardCache.entries;
+}
+
+export function invalidateLeaderboardCache(): void {
+  leaderboardCache = null;
+}
+
 function readDemoDb(): DemoDb {
   try {
     const raw = localStorage.getItem(DEMO_STORAGE_KEY);
@@ -46,24 +59,36 @@ function readDemoDb(): DemoDb {
 }
 
 function writeDemoDb(db: DemoDb): void {
-  localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(db));
+  try {
+    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(db));
+  } catch {
+    // ignore quota errors
+  }
 }
 
 async function postToGas<T>(payload: Record<string, unknown>): Promise<T> {
-  const response = await fetch(GAS_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8',
-    },
-    body: JSON.stringify(payload),
-    redirect: 'follow',
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+  try {
+    const response = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8',
+      },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    return (await response.json()) as T;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
-
-  return (await response.json()) as T;
 }
 
 export async function checkPlayer(phone: string): Promise<CheckPlayerResponse> {
@@ -169,6 +194,8 @@ export async function finishAttempt(
   sessionToken: string,
   flips: number
 ): Promise<FinishAttemptResponse> {
+  invalidateLeaderboardCache();
+
   if (!IS_DEMO_MODE) {
     return postToGas<FinishAttemptResponse>({
       action: 'finishAttempt',
@@ -215,15 +242,36 @@ export async function finishAttempt(
   };
 }
 
-export async function getLeaderboard(limit = 50): Promise<LeaderboardResponse> {
+export async function getLeaderboard(
+  limit = 50,
+  options?: { force?: boolean }
+): Promise<LeaderboardResponse> {
+  const now = Date.now();
+  if (
+    !options?.force &&
+    leaderboardCache &&
+    now - leaderboardCache.timestamp < LEADERBOARD_CACHE_TTL_MS
+  ) {
+    return {
+      ok: true,
+      entries: leaderboardCache.entries.slice(0, limit),
+    };
+  }
+
   if (!IS_DEMO_MODE) {
-    return postToGas<LeaderboardResponse>({ action: 'getLeaderboard', limit });
+    const res = await postToGas<LeaderboardResponse>({ action: 'getLeaderboard', limit });
+    if (res.ok && res.entries) {
+      leaderboardCache = { entries: res.entries, timestamp: Date.now() };
+    }
+    return res;
   }
 
   const db = readDemoDb();
+  const entries = buildDemoLeaderboard(db);
+  leaderboardCache = { entries, timestamp: Date.now() };
   return {
     ok: true,
-    entries: buildDemoLeaderboard(db).slice(0, limit),
+    entries: entries.slice(0, limit),
   };
 }
 

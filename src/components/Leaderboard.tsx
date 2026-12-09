@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Trophy, AlertCircle } from 'lucide-react';
-import { getLeaderboard } from '../services/api';
+import { getCachedLeaderboard, getLeaderboard } from '../services/api';
 import type { LeaderboardEntry } from '../types/game';
 import { formatDuration } from '../utils/format';
 
@@ -9,26 +9,41 @@ interface LeaderboardProps {
 }
 
 export function Leaderboard({ highlightPhone }: LeaderboardProps) {
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
-  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
+  const initialCached = getCachedLeaderboard();
+  const [entries, setEntries] = useState<LeaderboardEntry[]>(initialCached ?? []);
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>(
+    initialCached ? 'ready' : 'loading'
+  );
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const fetchBoard = useCallback(async () => {
-    setStatus('loading');
+  const fetchBoard = useCallback(async (force = false) => {
+    if (force) {
+      setIsRefreshing(true);
+    } else if (!getCachedLeaderboard()) {
+      setStatus('loading');
+    } else {
+      setIsRefreshing(true);
+    }
+
     try {
-      const res = await getLeaderboard(50);
+      const res = await getLeaderboard(50, { force });
       if (res.ok) {
         setEntries(res.entries || []);
         setStatus('ready');
-      } else {
+      } else if (!getCachedLeaderboard()) {
         setStatus('error');
       }
     } catch {
-      setStatus('error');
+      if (!getCachedLeaderboard()) {
+        setStatus('error');
+      }
+    } finally {
+      setIsRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchBoard();
+    void fetchBoard(false);
   }, [fetchBoard]);
 
   const formatLast3Phone = (raw: string) => {
@@ -39,39 +54,41 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
   const highlightLast3 = highlightPhone ? formatLast3Phone(highlightPhone) : null;
 
   return (
-    <section className="mx-auto max-w-[960px] px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <section className="mx-auto flex h-full w-full max-w-[920px] flex-col px-4 py-3 sm:px-6 sm:py-4 overflow-hidden">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-3xl sm:text-4xl">Bảng xếp hạng</h1>
-          <p className="mt-1 text-sm text-muted">
-            Thành tích tốt nhất trong 2 lượt chơi, xếp theo thời gian hoàn thành ngắn nhất.
+          <h1 className="text-2xl sm:text-3xl leading-tight">Bảng xếp hạng</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-muted">
+            Thành tích tốt nhất trong 2 lượt chơi, xếp theo thời gian ngắn nhất.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={fetchBoard}
-          disabled={status === 'loading'}
-          className="brut-btn-outline text-sm"
+          onClick={() => void fetchBoard(true)}
+          disabled={status === 'loading' || isRefreshing}
+          className="brut-btn-outline !min-h-[38px] !px-3.5 text-xs sm:text-sm"
         >
-          <RefreshCw className={`h-4 w-4 ${status === 'loading' ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={`h-4 w-4 ${status === 'loading' || isRefreshing ? 'animate-spin' : ''}`}
+          />
           <span>Làm mới</span>
         </button>
       </div>
 
       {status === 'loading' && (
-        <div className="brut-panel p-6 space-y-3" aria-busy="true">
-          {[1, 2, 3, 4, 5].map((n) => (
+        <div className="brut-panel flex-1 p-5 space-y-3 overflow-hidden" aria-busy="true">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
             <div
               key={n}
-              className="h-12 w-full rounded-xl border-2 border-line bg-surface-warm animate-pulse"
+              className="h-11 w-full rounded-xl border-2 border-line bg-surface-warm animate-pulse"
             />
           ))}
         </div>
       )}
 
       {status === 'error' && (
-        <div className="brut-panel p-6 sm:p-8 text-center space-y-4">
+        <div className="brut-panel my-auto p-6 sm:p-8 text-center space-y-4">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink bg-coral/15">
             <AlertCircle className="h-6 w-6 text-coral" />
           </div>
@@ -81,14 +98,14 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
               Vui lòng kiểm tra kết nối mạng hoặc thử tải lại.
             </p>
           </div>
-          <button type="button" onClick={fetchBoard} className="brut-btn-brand">
+          <button type="button" onClick={() => void fetchBoard(true)} className="brut-btn-brand">
             Thử lại
           </button>
         </div>
       )}
 
       {status === 'ready' && entries.length === 0 && (
-        <div className="brut-panel p-8 text-center space-y-3">
+        <div className="brut-panel my-auto p-8 text-center space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink bg-surface-warm">
             <Trophy className="h-6 w-6" />
           </div>
@@ -100,16 +117,16 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
       )}
 
       {status === 'ready' && entries.length > 0 && (
-        <div className="brut-panel overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="brut-panel flex-1 min-h-0 overflow-hidden flex flex-col">
+          <div className="flex-1 overflow-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="border-b-2 border-ink bg-surface-warm font-semibold">
-                  <th className="px-4 py-3 w-16">Hạng</th>
-                  <th className="px-4 py-3">Người chơi</th>
-                  <th className="hidden sm:table-cell px-4 py-3">Đơn vị</th>
-                  <th className="px-4 py-3 text-right">Thời gian</th>
-                  <th className="px-4 py-3 text-right">Số lật</th>
+                  <th className="px-4 py-2.5 w-16">Hạng</th>
+                  <th className="px-4 py-2.5">Người chơi</th>
+                  <th className="hidden sm:table-cell px-4 py-2.5">Đơn vị</th>
+                  <th className="px-4 py-2.5 text-right">Thời gian</th>
+                  <th className="px-4 py-2.5 text-right">Số lật</th>
                 </tr>
               </thead>
               <tbody>
@@ -124,21 +141,21 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
                         isTop1 ? 'bg-lime/55' : isMe ? 'bg-surface-warm' : 'bg-surface'
                       }`}
                     >
-                      <td className="px-4 py-3 font-bold tabular-nums">#{entry.rank}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5 font-bold tabular-nums">#{entry.rank}</td>
+                      <td className="px-4 py-2.5">
                         <div className="font-semibold">{entry.fullName}</div>
                         <div className="text-xs text-muted tabular-nums">
                           {displayPhone}
                           <span className="sm:hidden"> — {entry.company}</span>
                         </div>
                       </td>
-                      <td className="hidden sm:table-cell px-4 py-3 text-muted">
+                      <td className="hidden sm:table-cell px-4 py-2.5 text-muted">
                         {entry.company}
                       </td>
-                      <td className="px-4 py-3 text-right font-bold tabular-nums">
+                      <td className="px-4 py-2.5 text-right font-bold tabular-nums">
                         {formatDuration(entry.bestTimeMs)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-muted">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-muted">
                         {entry.bestFlips}
                       </td>
                     </tr>

@@ -30,14 +30,29 @@ export function createShuffledDeck(items: CardItem[]): GameCard[] {
   return doubled;
 }
 
-export function preloadImages(urls: string[]): Promise<void> {
+export function preloadImages(
+  urls: string[],
+  onProgress?: (loaded: number, total: number) => void
+): Promise<void> {
+  const total = urls.length;
+  if (total === 0) {
+    onProgress?.(1, 1);
+    return Promise.resolve();
+  }
+
+  let loaded = 0;
   return Promise.all(
     urls.map(
       (url) =>
         new Promise<void>((resolve) => {
           const img = new Image();
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
+          const done = () => {
+            loaded += 1;
+            onProgress?.(loaded, total);
+            resolve();
+          };
+          img.onload = done;
+          img.onerror = done;
           img.src = url;
         })
     )

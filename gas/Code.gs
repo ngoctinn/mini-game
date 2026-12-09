@@ -1,9 +1,11 @@
 const MAX_ATTEMPTS = 2;
 const SHEET_PLAYERS = 'Players';
 const SHEET_ATTEMPTS = 'Attempts';
+const LEADERBOARD_CACHE_KEY = 'pv_leaderboard_v2';
+const LEADERBOARD_CACHE_TTL_SEC = 15;
 
 function doGet() {
-  return jsonResponse({ ok: true, service: 'phonvinh-memory-game' });
+  return jsonResponse({ ok: true, service: 'phonvinh-memory-game', version: '2.0' });
 }
 
 function doPost(e) {
@@ -54,6 +56,7 @@ function getOrCreateSheets() {
       'best_flips',
       'updated_at',
     ]);
+    players.getRange('A:A').setNumberFormat('@');
   }
 
   let attempts = ss.getSheetByName(SHEET_ATTEMPTS);
@@ -70,17 +73,31 @@ function getOrCreateSheets() {
       'flips',
       'session_token',
     ]);
+    attempts.getRange('B:B').setNumberFormat('@');
   }
 
   return { players, attempts };
 }
 
+/**
+ * Chuẩn hóa số điện thoại Việt Nam, đồng thời khôi phục số 0 ở đầu
+ * nếu Google Sheets trước đó đã tự ép kiểu thành số (9 chữ số: 3/5/7/8/9xxxxxxxx).
+ */
 function normalizePhone(raw) {
   let digits = String(raw || '').replace(/\D/g, '');
   if (digits.indexOf('84') === 0 && digits.length >= 11) {
     digits = '0' + digits.slice(2);
+  } else if (digits.length === 9 && /^[35789]/.test(digits)) {
+    digits = '0' + digits;
   }
   return digits;
+}
+
+/**
+ * Thêm dấu nháy đơn để Google Sheets luôn lưu SĐT dạng Plain Text, không cắt số 0 đầu.
+ */
+function toSheetPhone(phone) {
+  return "'" + normalizePhone(phone);
 }
 
 function maskPhone(phone) {
@@ -89,14 +106,58 @@ function maskPhone(phone) {
   return '*******' + clean.slice(-3);
 }
 
-function findPlayerRow(playersSheet, phone) {
-  const data = playersSheet.getDataRange().getValues();
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === phone) {
-      return { rowIndex: i + 1, row: data[i] };
+/**
+ * Tìm người chơi trong dữ liệu đã đọc sẵn (tránh gọi getDataRange nhiều lần).
+ * Nếu dữ liệu cũ có nhiều dòng trùng SĐT (do lỗi mất số 0 trước đó), tự động cộng dồn attemptsUsed
+ * và giữ dòng đầu tiên làm dòng chính.
+ */
+function findPlayerInValues(values, phone) {
+  const target = normalizePhone(phone);
+  let primaryRowIndex = -1;
+  let primaryRow = null;
+  let totalAttemptsUsed = 0;
+  let bestTimeMs = null;
+  let bestFlips = null;
+
+  for (let i = 1; i < values.length; i++) {
+    if (normalizePhone(values[i][0]) === target) {
+      if (primaryRowIndex === -1) {
+        primaryRowIndex = i + 1;
+        primaryRow = values[i];
+      }
+      totalAttemptsUsed += Number(values[i][3]) || 0;
+      const rowBestTime = values[i][4] ? Number(values[i][4]) : null;
+      const rowBestFlips = values[i][5] ? Number(values[i][5]) : null;
+      if (rowBestTime !== null && rowBestTime > 0) {
+        if (
+          bestTimeMs === null ||
+          rowBestTime < bestTimeMs ||
+          (rowBestTime === bestTimeMs && rowBestFlips !== null && (bestFlips === null || rowBestFlips < bestFlips))
+        ) {
+          bestTimeMs = rowBestTime;
+          bestFlips = rowBestFlips;
+        }
+      }
     }
   }
-  return null;
+
+  if (primaryRowIndex === -1) return null;
+
+  return {
+    rowIndex: primaryRowIndex,
+    row: primaryRow,
+    attemptsUsed: totalAttemptsUsed,
+    bestTimeMs: bestTimeMs,
+    bestFlips: bestFlips,
+  };
+}
+
+function invalidateLeaderboardCache() {
+  try {
+    CacheService.getScriptCache().remove(LEADERBOARD_CACHE_KEY);
+  } catch (e) {
+    // Bỏ qua lỗi cache
+  }
 }
 
 function handleCheckPlayer(body) {
@@ -106,7 +167,8 @@ function handleCheckPlayer(body) {
   }
 
   const { players } = getOrCreateSheets();
-  const found = findPlayerRow(players, phone);
+  const values = players.getDataRange().getValues();
+  const found = findPlayerInValues(values, phone);
 
   if (!found) {
     return {
@@ -119,18 +181,14 @@ function handleCheckPlayer(body) {
     };
   }
 
-  const attemptsUsed = Number(found.row[3]) || 0;
-  const bestTimeMs = found.row[4] ? Number(found.row[4]) : null;
-  const bestFlips = found.row[5] ? Number(found.row[5]) : null;
-
-  if (attemptsUsed >= MAX_ATTEMPTS) {
+  if (found.attemptsUsed >= MAX_ATTEMPTS) {
     return {
       ok: true,
       eligible: false,
-      attemptsUsed: attemptsUsed,
+      attemptsUsed: found.attemptsUsed,
       maxAttempts: MAX_ATTEMPTS,
-      bestTimeMs: bestTimeMs,
-      bestFlips: bestFlips,
+      bestTimeMs: found.bestTimeMs,
+      bestFlips: found.bestFlips,
       message: 'Bạn đã hết lượt chơi.',
     };
   }
@@ -138,10 +196,10 @@ function handleCheckPlayer(body) {
   return {
     ok: true,
     eligible: true,
-    attemptsUsed: attemptsUsed,
+    attemptsUsed: found.attemptsUsed,
     maxAttempts: MAX_ATTEMPTS,
-    bestTimeMs: bestTimeMs,
-    bestFlips: bestFlips,
+    bestTimeMs: found.bestTimeMs,
+    bestFlips: found.bestFlips,
   };
 }
 
@@ -160,26 +218,36 @@ function handleStartAttempt(body) {
 
     const { players, attempts } = getOrCreateSheets();
     const nowIso = new Date().toISOString();
-    const found = findPlayerRow(players, phone);
+    const playerValues = players.getDataRange().getValues();
+    const found = findPlayerInValues(playerValues, phone);
 
     let attemptsUsed = 0;
     if (found) {
-      attemptsUsed = Number(found.row[3]) || 0;
-      if (attemptsUsed >= MAX_ATTEMPTS) {
+      if (found.attemptsUsed >= MAX_ATTEMPTS) {
         return {
           ok: false,
           error: 'OUT_OF_TURNS',
-          attemptsUsed: attemptsUsed,
+          attemptsUsed: found.attemptsUsed,
           maxAttempts: MAX_ATTEMPTS,
           message: 'Bạn đã hết lượt chơi.',
         };
       }
-      attemptsUsed += 1;
-      players.getRange(found.rowIndex, 2, 1, 3).setValues([[fullName, company, attemptsUsed]]);
-      players.getRange(found.rowIndex, 7).setValue(nowIso);
+      attemptsUsed = found.attemptsUsed + 1;
+      // Ghi gộp 1 lần duy nhất cho cả dòng để giảm số lần gọi API Sheets
+      players.getRange(found.rowIndex, 1, 1, 7).setValues([
+        [
+          toSheetPhone(phone),
+          fullName,
+          company,
+          attemptsUsed,
+          found.bestTimeMs !== null ? found.bestTimeMs : '',
+          found.bestFlips !== null ? found.bestFlips : '',
+          nowIso,
+        ],
+      ]);
     } else {
       attemptsUsed = 1;
-      players.appendRow([phone, fullName, company, attemptsUsed, '', '', nowIso]);
+      players.appendRow([toSheetPhone(phone), fullName, company, attemptsUsed, '', '', nowIso]);
     }
 
     const attemptId = Utilities.getUuid();
@@ -187,7 +255,7 @@ function handleStartAttempt(body) {
 
     attempts.appendRow([
       attemptId,
-      phone,
+      toSheetPhone(phone),
       attemptsUsed,
       'IN_PROGRESS',
       nowIso,
@@ -221,17 +289,20 @@ function handleFinishAttempt(body) {
     const flips = Math.max(1, Number(body.flips) || 0);
 
     const { players, attempts } = getOrCreateSheets();
-    const data = attempts.getDataRange().getValues();
+    const attemptValues = attempts.getDataRange().getValues();
 
     let targetRow = -1;
     let phone = '';
     let startedAtMs = 0;
+    let startedAtRaw = '';
 
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]) === attemptId && String(data[i][8]) === sessionToken) {
+    // Duyệt ngược từ cuối lên vì lượt chơi hiện tại luôn nằm gần cuối bảng
+    for (let i = attemptValues.length - 1; i >= 1; i--) {
+      if (String(attemptValues[i][0]) === attemptId && String(attemptValues[i][8]) === sessionToken) {
         targetRow = i + 1;
-        phone = String(data[i][1]);
-        startedAtMs = new Date(data[i][4]).getTime();
+        phone = normalizePhone(attemptValues[i][1]);
+        startedAtRaw = attemptValues[i][4];
+        startedAtMs = new Date(startedAtRaw).getTime();
         break;
       }
     }
@@ -245,18 +316,20 @@ function handleFinishAttempt(body) {
     const serverDurationMs = Math.max(1000, now.getTime() - startedAtMs);
 
     attempts.getRange(targetRow, 4, 1, 5).setValues([
-      ['COMPLETED', data[targetRow - 1][4], nowIso, serverDurationMs, flips],
+      ['COMPLETED', startedAtRaw, nowIso, serverDurationMs, flips],
     ]);
 
-    const playerFound = findPlayerRow(players, phone);
+    // Đọc sheet Players 1 lần duy nhất rồi vừa cập nhật vừa tính bảng xếp hạng trên bộ nhớ
+    const playerValues = players.getDataRange().getValues();
+    const playerFound = findPlayerInValues(playerValues, phone);
     let bestTimeMs = serverDurationMs;
     let bestFlips = flips;
     let attemptsUsed = 1;
 
     if (playerFound) {
-      attemptsUsed = Number(playerFound.row[3]) || 1;
-      const prevBestTime = playerFound.row[4] ? Number(playerFound.row[4]) : null;
-      const prevBestFlips = playerFound.row[5] ? Number(playerFound.row[5]) : null;
+      attemptsUsed = playerFound.attemptsUsed || 1;
+      const prevBestTime = playerFound.bestTimeMs;
+      const prevBestFlips = playerFound.bestFlips;
 
       if (
         prevBestTime === null ||
@@ -264,19 +337,26 @@ function handleFinishAttempt(body) {
         (serverDurationMs === prevBestTime && prevBestFlips !== null && flips < prevBestFlips)
       ) {
         players.getRange(playerFound.rowIndex, 5, 1, 3).setValues([[serverDurationMs, flips, nowIso]]);
+        // Đồng bộ mảng trong RAM để tính rank chính xác mà không cần đọc lại Sheet
+        playerValues[playerFound.rowIndex - 1][4] = serverDurationMs;
+        playerValues[playerFound.rowIndex - 1][5] = flips;
+        playerValues[playerFound.rowIndex - 1][6] = nowIso;
       } else {
         bestTimeMs = prevBestTime;
         bestFlips = prevBestFlips !== null ? prevBestFlips : flips;
         players.getRange(playerFound.rowIndex, 7).setValue(nowIso);
+        playerValues[playerFound.rowIndex - 1][6] = nowIso;
       }
     }
 
-    const leaderboard = buildLeaderboard(players, 200);
+    invalidateLeaderboardCache();
+
+    // Tính rank chính xác theo phone gốc (không bị nhầm khi trùng 3 số cuối)
+    const ranked = buildRankedListFromValues(playerValues);
     let rank = null;
-    const masked = maskPhone(phone);
-    for (let j = 0; j < leaderboard.length; j++) {
-      if (leaderboard[j].maskedPhone === masked && leaderboard[j].bestTimeMs === bestTimeMs) {
-        rank = leaderboard[j].rank;
+    for (let j = 0; j < ranked.length; j++) {
+      if (ranked[j].phone === phone) {
+        rank = j + 1;
         break;
       }
     }
@@ -298,39 +378,27 @@ function handleFinishAttempt(body) {
 
 function handleGetLeaderboard(body) {
   const limit = Math.min(100, Math.max(1, Number(body.limit) || 50));
-  const { players } = getOrCreateSheets();
-  return {
-    ok: true,
-    entries: buildLeaderboard(players, limit),
-  };
-}
+  const cache = CacheService.getScriptCache();
 
-function buildLeaderboard(playersSheet, limit) {
-  const data = playersSheet.getDataRange().getValues();
-  const list = [];
-
-  for (let i = 1; i < data.length; i++) {
-    const bestTime = data[i][4] ? Number(data[i][4]) : null;
-    if (bestTime === null || bestTime <= 0) continue;
-
-    list.push({
-      phone: String(data[i][0]),
-      fullName: String(data[i][1]),
-      company: String(data[i][2]),
-      attemptsUsed: Number(data[i][3]) || 1,
-      bestTimeMs: bestTime,
-      bestFlips: Number(data[i][5]) || 0,
-      updatedAt: String(data[i][6] || ''),
-    });
+  try {
+    const cached = cache.get(LEADERBOARD_CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      return {
+        ok: true,
+        entries: parsed.slice(0, limit),
+        cached: true,
+      };
+    }
+  } catch (e) {
+    // Bỏ qua lỗi cache
   }
 
-  list.sort(function (a, b) {
-    if (a.bestTimeMs !== b.bestTimeMs) return a.bestTimeMs - b.bestTimeMs;
-    if (a.bestFlips !== b.bestFlips) return a.bestFlips - b.bestFlips;
-    return a.updatedAt.localeCompare(b.updatedAt);
-  });
+  const { players } = getOrCreateSheets();
+  const values = players.getDataRange().getValues();
+  const ranked = buildRankedListFromValues(values);
 
-  return list.slice(0, limit).map(function (item, idx) {
+  const entries = ranked.slice(0, 100).map(function (item, idx) {
     return {
       rank: idx + 1,
       fullName: item.fullName,
@@ -341,4 +409,62 @@ function buildLeaderboard(playersSheet, limit) {
       attemptsUsed: item.attemptsUsed,
     };
   });
+
+  try {
+    cache.put(LEADERBOARD_CACHE_KEY, JSON.stringify(entries), LEADERBOARD_CACHE_TTL_SEC);
+  } catch (e) {
+    // Bỏ qua nếu vượt giới hạn cache
+  }
+
+  return {
+    ok: true,
+    entries: entries.slice(0, limit),
+  };
+}
+
+/**
+ * Xây dựng danh sách xếp hạng từ mảng dữ liệu Players (gộp các dòng trùng SĐT nếu có từ dữ liệu cũ).
+ */
+function buildRankedListFromValues(values) {
+  const byPhone = {};
+
+  for (let i = 1; i < values.length; i++) {
+    const phone = normalizePhone(values[i][0]);
+    if (!phone) continue;
+
+    const bestTime = values[i][4] ? Number(values[i][4]) : null;
+    if (bestTime === null || bestTime <= 0) continue;
+
+    const bestFlips = Number(values[i][5]) || 0;
+    const updatedAt = String(values[i][6] || '');
+    const existing = byPhone[phone];
+
+    if (
+      !existing ||
+      bestTime < existing.bestTimeMs ||
+      (bestTime === existing.bestTimeMs && bestFlips < existing.bestFlips)
+    ) {
+      byPhone[phone] = {
+        phone: phone,
+        fullName: String(values[i][1]),
+        company: String(values[i][2]),
+        attemptsUsed: Number(values[i][3]) || 1,
+        bestTimeMs: bestTime,
+        bestFlips: bestFlips,
+        updatedAt: updatedAt,
+      };
+    }
+  }
+
+  const list = Object.keys(byPhone).map(function (k) {
+    return byPhone[k];
+  });
+
+  list.sort(function (a, b) {
+    if (a.bestTimeMs !== b.bestTimeMs) return a.bestTimeMs - b.bestTimeMs;
+    if (a.bestFlips !== b.bestFlips) return a.bestFlips - b.bestFlips;
+    return a.updatedAt.localeCompare(b.updatedAt);
+  });
+
+  return list;
 }

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { CARD_BACK_IMAGE, CARD_DECK, PAIR_COUNT } from '../data/cards';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CARD_DECK, PAIR_COUNT } from '../data/cards';
 import { finishAttempt, startAttempt } from '../services/api';
 import type {
   ActiveSession,
@@ -7,18 +7,22 @@ import type {
   GameCard,
   PlayerInfo,
 } from '../types/game';
-import { createShuffledDeck, preloadImages } from '../utils/shuffle';
+import { createShuffledDeck } from '../utils/shuffle';
 
 const SESSION_KEY = 'pv_memory_active_session_v1';
 
-export type GamePhase = 'entry' | 'playing' | 'submitting' | 'result';
+export type GamePhase = 'entry' | 'playing' | 'submitting' | 'submit_error' | 'result';
 
 function saveSession(session: ActiveSession | null): void {
-  if (!session) {
-    localStorage.removeItem(SESSION_KEY);
-    return;
+  try {
+    if (!session) {
+      localStorage.removeItem(SESSION_KEY);
+      return;
+    }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // ignore storage quota errors
   }
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
 function loadSession(): ActiveSession | null {
@@ -37,48 +41,89 @@ export function useMemoryGame() {
   const [cards, setCards] = useState<GameCard[]>([]);
   const [flips, setFlips] = useState(0);
   const [attemptNo, setAttemptNo] = useState(1);
-  const [elapsedMs, setElapsedMs] = useState(0);
+  const [startedAt, setStartedAt] = useState<string | null>(null);
   const [mismatchIds, setMismatchIds] = useState<string[]>([]);
   const [result, setResult] = useState<FinishAttemptResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
 
   const sessionRef = useRef<ActiveSession | null>(null);
+  const cardsRef = useRef<GameCard[]>([]);
+  const flipsRef = useRef(0);
+  const phaseRef = useRef<GamePhase>('entry');
   const selectedUidsRef = useRef<string[]>([]);
   const lockBoardRef = useRef(false);
+  const mismatchTimerRef = useRef<number | null>(null);
 
-  // Preload toàn bộ ảnh thẻ ngay khi mở trang để không chờ khi bấm Bắt đầu
-  useEffect(() => {
-    preloadImages([CARD_BACK_IMAGE, ...CARD_DECK.map((c) => c.image)]);
+  // Đồng bộ ref để callback flipCard giữ nguyên reference, tránh re-render 20 CardTile
+  cardsRef.current = cards;
+  flipsRef.current = flips;
+  phaseRef.current = phase;
+
+  const clearMismatchTimer = useCallback(() => {
+    if (mismatchTimerRef.current !== null) {
+      window.clearTimeout(mismatchTimerRef.current);
+      mismatchTimerRef.current = null;
+    }
   }, []);
 
   // Khôi phục phiên đang chơi nếu người chơi F5
   useEffect(() => {
     const saved = loadSession();
     if (saved && saved.cards.length === PAIR_COUNT * 2) {
-      sessionRef.current = saved;
-      setPlayer(saved.player);
-      setCards(saved.cards);
-      setFlips(saved.flips);
-      setAttemptNo(saved.attemptNo);
-      setElapsedMs(Math.max(0, Date.now() - new Date(saved.startedAt).getTime()));
+      // Nếu có thẻ đang lật dở chưa khớp, úp lại để tránh kẹt trạng thái
+      const sanitizedCards = saved.cards.map((c) =>
+        c.isMatched ? c : { ...c, isFlipped: false }
+      );
+      const restoredSession = { ...saved, cards: sanitizedCards };
+      sessionRef.current = restoredSession;
+      setPlayer(restoredSession.player);
+      setCards(sanitizedCards);
+      setFlips(restoredSession.flips);
+      setAttemptNo(restoredSession.attemptNo);
+      setStartedAt(restoredSession.startedAt);
       setPhase('playing');
+    }
+
+    return () => {
+      clearMismatchTimer();
+    };
+  }, [clearMismatchTimer]);
+
+  const submitCurrentSession = useCallback(async (session: ActiveSession, finalFlips: number) => {
+    setPhase('submitting');
+    setError(null);
+
+    try {
+      const finishRes = await finishAttempt(
+        session.attemptId,
+        session.sessionToken,
+        finalFlips
+      );
+
+      if (!finishRes.ok) {
+        setError(finishRes.message || 'Không lưu được kết quả. Vui lòng thử gửi lại.');
+        setPhase('submit_error');
+        return;
+      }
+
+      saveSession(null);
+      sessionRef.current = null;
+      setResult(finishRes);
+      setPhase('result');
+    } catch {
+      setError('Mất kết nối khi lưu kết quả. Bấm thử lại để lưu thành tích của bạn.');
+      setPhase('submit_error');
     }
   }, []);
 
-  // Đồng hồ đếm thời gian dựa trên startedAt từ server
-  useEffect(() => {
-    if (phase !== 'playing' || !sessionRef.current) return;
-    const startedAtMs = new Date(sessionRef.current.startedAt).getTime();
-
-    const interval = window.setInterval(() => {
-      setElapsedMs(Math.max(0, Date.now() - startedAtMs));
-    }, 100);
-
-    return () => window.clearInterval(interval);
-  }, [phase]);
+  const retrySubmit = useCallback(() => {
+    if (!sessionRef.current) return;
+    void submitCurrentSession(sessionRef.current, flipsRef.current);
+  }, [submitCurrentSession]);
 
   const startNewGame = useCallback(async (info: PlayerInfo) => {
+    clearMismatchTimer();
     setError(null);
     setIsStarting(true);
 
@@ -114,7 +159,7 @@ export function useMemoryGame() {
       setCards(deck);
       setFlips(0);
       setAttemptNo(newSession.attemptNo);
-      setElapsedMs(0);
+      setStartedAt(newSession.startedAt);
       setMismatchIds([]);
       setResult(null);
       setPhase('playing');
@@ -125,16 +170,17 @@ export function useMemoryGame() {
       setIsStarting(false);
       return { ok: false };
     }
-  }, []);
+  }, [clearMismatchTimer]);
 
   const flipCard = useCallback(
     (uid: string) => {
-      if (phase !== 'playing' || lockBoardRef.current || !sessionRef.current) return;
+      if (phaseRef.current !== 'playing' || lockBoardRef.current || !sessionRef.current) return;
 
-      const target = cards.find((c) => c.uid === uid);
+      const currentCards = cardsRef.current;
+      const target = currentCards.find((c) => c.uid === uid);
       if (!target || target.isFlipped || target.isMatched) return;
 
-      const updatedCards = cards.map((c) =>
+      const updatedCards = currentCards.map((c) =>
         c.uid === uid ? { ...c, isFlipped: true } : c
       );
       setCards(updatedCards);
@@ -142,15 +188,12 @@ export function useMemoryGame() {
       const nextSelected = [...selectedUidsRef.current, uid];
       selectedUidsRef.current = nextSelected;
 
+      // Chưa đủ 2 thẻ: không cần ghi localStorage ngay để tránh lag I/O mỗi cú click
       if (nextSelected.length < 2) {
-        const updatedSession = { ...sessionRef.current, cards: updatedCards };
-        sessionRef.current = updatedSession;
-        saveSession(updatedSession);
         return;
       }
 
-      // Đủ 2 thẻ: tăng số lần lật (1 cặp = 1 lần lật)
-      const nextFlips = flips + 1;
+      const nextFlips = flipsRef.current + 1;
       setFlips(nextFlips);
       lockBoardRef.current = true;
 
@@ -166,7 +209,7 @@ export function useMemoryGame() {
         selectedUidsRef.current = [];
         lockBoardRef.current = false;
 
-        const updatedSession = {
+        const updatedSession: ActiveSession = {
           ...sessionRef.current,
           cards: matchedCards,
           flips: nextFlips,
@@ -174,29 +217,14 @@ export function useMemoryGame() {
         sessionRef.current = updatedSession;
         saveSession(updatedSession);
 
-        // Kiểm tra hoàn thành toàn bộ cặp thẻ
         const allMatched = matchedCards.every((c) => c.isMatched);
         if (allMatched) {
-          setPhase('submitting');
-          finishAttempt(
-            updatedSession.attemptId,
-            updatedSession.sessionToken,
-            nextFlips
-          )
-            .then((finishRes) => {
-              saveSession(null);
-              sessionRef.current = null;
-              setResult(finishRes);
-              setPhase('result');
-            })
-            .catch(() => {
-              setError('Đã hoàn thành nhưng không lưu được kết quả. Vui lòng thử lại.');
-              setPhase('result');
-            });
+          void submitCurrentSession(updatedSession, nextFlips);
         }
       } else {
         setMismatchIds([firstUid, secondUid]);
-        window.setTimeout(() => {
+        mismatchTimerRef.current = window.setTimeout(() => {
+          mismatchTimerRef.current = null;
           setCards((prev) => {
             const resetCards = prev.map((c) =>
               c.uid === firstUid || c.uid === secondUid
@@ -204,7 +232,7 @@ export function useMemoryGame() {
                 : c
             );
             if (sessionRef.current) {
-              const updatedSession = {
+              const updatedSession: ActiveSession = {
                 ...sessionRef.current,
                 cards: resetCards,
                 flips: nextFlips,
@@ -217,23 +245,29 @@ export function useMemoryGame() {
           setMismatchIds([]);
           selectedUidsRef.current = [];
           lockBoardRef.current = false;
-        }, 680);
+        }, 620);
       }
     },
-    [cards, flips, phase]
+    [submitCurrentSession]
   );
 
   const resetToEntry = useCallback(() => {
+    clearMismatchTimer();
     saveSession(null);
     sessionRef.current = null;
     selectedUidsRef.current = [];
     lockBoardRef.current = false;
+    setStartedAt(null);
+    setMismatchIds([]);
     setPhase('entry');
     setResult(null);
     setError(null);
-  }, []);
+  }, [clearMismatchTimer]);
 
-  const matchedPairs = cards.filter((c) => c.isMatched).length / 2;
+  const matchedPairs = useMemo(
+    () => cards.reduce((acc, c) => (c.isMatched ? acc + 1 : acc), 0) / 2,
+    [cards]
+  );
 
   return {
     phase,
@@ -241,7 +275,7 @@ export function useMemoryGame() {
     cards,
     flips,
     attemptNo,
-    elapsedMs,
+    startedAt,
     matchedPairs,
     totalPairs: PAIR_COUNT,
     mismatchIds,
@@ -250,6 +284,7 @@ export function useMemoryGame() {
     isStarting,
     startNewGame,
     flipCard,
+    retrySubmit,
     resetToEntry,
   };
 }
