@@ -11,6 +11,7 @@
   --color-muted: var(--color-muted);
   --color-line: var(--color-line);
   --color-accent: var(--color-accent);
+  --color-accent-ink: var(--color-accent-ink);
   --color-lime: var(--color-lime);
   --color-citrine: var(--color-citrine);
   --color-blue: var(--color-blue);
@@ -24,13 +25,14 @@
 
 :root {
   --color-canvas: #fff9f4;
-  --color-surface: #ffffff;
+  --color-surface: #fffdf9;
   --color-surface-warm: #fff1e0;
   --color-ink: #1e1e1e;
   --color-muted: #6a655d;
   --color-line: #e3e3e0;
 
   --color-accent: #ff8800;
+  --color-accent-ink: #1e1e1e;
   --color-lime: #d5f170;
   --color-citrine: #f0d80b;
   --color-blue: #3a6ea5;

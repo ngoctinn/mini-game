@@ -146,7 +146,7 @@ export function Leaderboard({ highlightPhone }: LeaderboardProps) {
                         <div className="font-semibold">{entry.fullName}</div>
                         <div className="text-xs text-muted tabular-nums">
                           {displayPhone}
-                          <span className="sm:hidden"> — {entry.company}</span>
+                          <span className="sm:hidden">, {entry.company}</span>
                         </div>
                       </td>
                       <td className="hidden sm:table-cell px-4 py-2.5 text-muted">

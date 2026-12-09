@@ -6,6 +6,12 @@
     color: var(--color-ink);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--color-ink) var(--color-surface-warm);
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
   }
 
   h1,
@@ -16,6 +22,7 @@
     font-weight: 700;
     letter-spacing: -0.03em;
     overflow-wrap: break-word;
+    text-wrap: balance;
     min-width: 0;
   }
 
@@ -57,7 +64,7 @@
 
 .brut-btn-brand {
   background-color: var(--color-accent);
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
   box-shadow: var(--shadow-hard-sm);
 }
 

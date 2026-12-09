@@ -28,7 +28,7 @@ export function ResultPanel({
           <div>
             <h1 className="text-3xl sm:text-4xl">Hoàn thành lượt {result.attemptsUsed}/2</h1>
             <p className="mt-1 text-sm text-muted">
-              {player.fullName} — {player.company}
+              {player.fullName}, {player.company}
             </p>
           </div>
           {result.rank !== null && (

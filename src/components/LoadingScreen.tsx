@@ -35,8 +35,8 @@ export function SplashLoader({ progress, exiting = false }: SplashLoaderProps) {
         <div className="space-y-2">
           <div className="h-3.5 w-full overflow-hidden rounded-full border-2 border-ink bg-surface-warm p-0.5">
             <div
-              className="h-full rounded-full bg-accent transition-[width] duration-200 ease-out"
-              style={{ width: `${clamped}%` }}
+              className="h-full w-full origin-left rounded-full bg-accent transition-transform duration-200 ease-out"
+              style={{ transform: `scaleX(${clamped / 100})` }}
             />
           </div>
           <div className="flex items-center justify-between text-xs font-bold tabular-nums text-muted">
@@ -59,7 +59,7 @@ export function GameLoadingOverlay({ title, subtitle }: GameLoadingOverlayProps)
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/45 backdrop-blur-[2px] px-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 px-4"
     >
       <div className="brut-panel w-full max-w-[340px] p-5 flex items-center gap-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-ink bg-accent text-ink">
