@@ -73,10 +73,10 @@ export function App() {
     <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-canvas">
       {isBooting && <SplashLoader progress={bootProgress} exiting={isSplashExiting} />}
 
-      {/* Top bar gọn bên trong khung game, ẩn hoàn toàn khi đang chơi để dành 100% viewport cho bàn thẻ */}
+      {/* Top bar phẳng gọn trên nền canvas, ẩn hoàn toàn khi đang chơi để dành 100% viewport cho bàn thẻ */}
       {!isInGameView && (
         <header className="shrink-0 w-full px-4 pt-3 pb-1 sm:px-6 sm:pt-4">
-          <div className="mx-auto flex max-w-[920px] items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-surface px-3.5 py-2 shadow-[var(--shadow-hard-sm)]">
+          <div className="mx-auto flex max-w-[920px] items-center justify-between gap-3 py-1">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
