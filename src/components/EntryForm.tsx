@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Play, Trophy, AlertCircle, Check } from 'lucide-react';
+import { Play, Trophy, AlertCircle, Check, ShieldCheck } from 'lucide-react';
 import { CARD_BACK_IMAGE, CARD_DECK } from '../data/cards';
 import type { PlayerInfo } from '../types/game';
 import { normalizePhone, validateVietnamesePhone } from '../utils/phone';
@@ -182,6 +182,7 @@ export function EntryForm({
                 <input
                   id="fullName"
                   type="text"
+                  autoComplete="name"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -199,13 +200,18 @@ export function EntryForm({
                   id="phone"
                   type="tel"
                   inputMode="numeric"
+                  autoComplete="tel"
+                  maxLength={12}
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Ví dụ: 0912345678"
+                  placeholder="Ví dụ: 0912345678 (nhập đúng SĐT để nhận quà)"
                   className="brut-input tabular-nums"
                   disabled={isStarting}
                 />
+                <p className="mt-1.5 text-xs font-medium text-muted">
+                  Lưu ý: Nhập chính xác SĐT đang sử dụng để BTC liên hệ trao quà khi trúng giải.
+                </p>
               </div>
 
               <div>
@@ -215,6 +221,7 @@ export function EntryForm({
                 <input
                   id="company"
                   type="text"
+                  autoComplete="organization"
                   required
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
@@ -233,6 +240,13 @@ export function EntryForm({
                   <span>{formError || serverError}</span>
                 </div>
               )}
+
+              <div className="flex items-start gap-2.5 rounded-xl border border-ink/20 bg-surface-warm px-3.5 py-2.5 text-xs text-muted">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-jade" />
+                <p className="leading-relaxed">
+                  Thông tin của bạn được bảo mật, chỉ dùng để xác minh và trao quà. Số điện thoại sẽ được ẩn bớt trên bảng xếp hạng (<span className="font-semibold text-ink tabular-nums">*******XXX</span>).
+                </p>
+              </div>
 
               <button
                 type="submit"

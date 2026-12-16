@@ -1,13 +1,13 @@
-import card01 from '../assets/cards/card-01.svg';
-import card02 from '../assets/cards/card-02.svg';
-import card03 from '../assets/cards/card-03.svg';
-import card04 from '../assets/cards/card-04.svg';
-import card05 from '../assets/cards/card-05.svg';
-import card06 from '../assets/cards/card-06.svg';
-import card07 from '../assets/cards/card-07.svg';
-import card08 from '../assets/cards/card-08.svg';
-import card09 from '../assets/cards/card-09.svg';
-import card10 from '../assets/cards/card-10.svg';
+import card01 from '../assets/cards/card-01.png';
+import card02 from '../assets/cards/card-02.png';
+import card03 from '../assets/cards/card-03.png';
+import card04 from '../assets/cards/card-04.png';
+import card05 from '../assets/cards/card-05.png';
+import card06 from '../assets/cards/card-06.png';
+import card07 from '../assets/cards/card-07.png';
+import card08 from '../assets/cards/card-08.png';
+import card09 from '../assets/cards/card-09.png';
+import card10 from '../assets/cards/card-10.png';
 import cardBack from '../assets/cards/card-back.svg';
 import type { CardItem } from '../types/game';
 
