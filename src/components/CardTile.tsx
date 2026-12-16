@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { Check, X } from 'lucide-react';
 import { CARD_BACK_IMAGE } from '../data/cards';
 import type { GameCard } from '../types/game';
 
@@ -22,7 +23,9 @@ export const CardTile = memo(function CardTile({
       disabled={flipped}
       aria-label={flipped ? card.label : 'Thẻ úp'}
       aria-pressed={flipped}
-      className="card-perspective aspect-square w-full h-full min-h-[44px] cursor-pointer disabled:cursor-default focus-visible:rounded-2xl"
+      className={`card-perspective aspect-square w-full h-full min-h-[44px] cursor-pointer disabled:cursor-default focus-visible:rounded-2xl ${
+        isMismatch ? 'is-mismatch-shake' : ''
+      }`}
     >
       <div className={`card-inner ${flipped ? 'is-flipped' : ''}`}>
         <div className="card-face card-face-back flex items-center justify-center bg-blue p-1.5">
@@ -47,6 +50,22 @@ export const CardTile = memo(function CardTile({
             className="h-full w-full object-contain select-none pointer-events-none"
             draggable={false}
           />
+          {card.isMatched && (
+            <span
+              aria-hidden="true"
+              className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border border-ink bg-jade text-surface shadow-xs"
+            >
+              <Check className="h-3 w-3 stroke-[3]" />
+            </span>
+          )}
+          {isMismatch && (
+            <span
+              aria-hidden="true"
+              className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border border-ink bg-coral text-surface shadow-xs"
+            >
+              <X className="h-3 w-3 stroke-[3]" />
+            </span>
+          )}
         </div>
       </div>
     </button>

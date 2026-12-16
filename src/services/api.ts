@@ -11,9 +11,10 @@ const GAS_URL = (import.meta.env.VITE_GAS_API_URL as string | undefined)?.trim()
 export const IS_DEMO_MODE = !GAS_URL;
 
 const DEMO_STORAGE_KEY = 'pv_memory_demo_db_v1';
+const LEADERBOARD_CACHE_KEY = 'pv_memory_leaderboard_cache_v1';
 const MAX_ATTEMPTS = 2;
 const REQUEST_TIMEOUT_MS = 15000;
-const LEADERBOARD_CACHE_TTL_MS = 15000;
+const LEADERBOARD_CACHE_TTL_MS = 30000;
 
 interface DemoPlayerRecord {
   phone: string;
@@ -39,13 +40,50 @@ interface DemoDb {
 
 let leaderboardCache: { entries: LeaderboardEntry[]; timestamp: number } | null = null;
 
+function readPersistedLeaderboard(): { entries: LeaderboardEntry[]; timestamp: number } | null {
+  try {
+    const raw = localStorage.getItem(LEADERBOARD_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { entries: LeaderboardEntry[]; timestamp: number };
+      if (Array.isArray(parsed.entries)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writePersistedLeaderboard(entries: LeaderboardEntry[], timestamp: number): void {
+  try {
+    localStorage.setItem(LEADERBOARD_CACHE_KEY, JSON.stringify({ entries, timestamp }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function getCachedLeaderboard(): LeaderboardEntry[] | null {
-  if (!leaderboardCache) return null;
-  return leaderboardCache.entries;
+  if (leaderboardCache) return leaderboardCache.entries;
+  const persisted = readPersistedLeaderboard();
+  if (persisted) {
+    leaderboardCache = persisted;
+    return persisted.entries;
+  }
+  return null;
 }
 
 export function invalidateLeaderboardCache(): void {
   leaderboardCache = null;
+  try {
+    localStorage.removeItem(LEADERBOARD_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function prefetchLeaderboard(limit = 50): void {
+  void getLeaderboard(limit).catch(() => {
+    // ignore background prefetch errors
+  });
 }
 
 function readDemoDb(): DemoDb {
@@ -261,7 +299,9 @@ export async function getLeaderboard(
   if (!IS_DEMO_MODE) {
     const res = await postToGas<LeaderboardResponse>({ action: 'getLeaderboard', limit });
     if (res.ok && res.entries) {
-      leaderboardCache = { entries: res.entries, timestamp: Date.now() };
+      const ts = Date.now();
+      leaderboardCache = { entries: res.entries, timestamp: ts };
+      writePersistedLeaderboard(res.entries, ts);
     }
     return res;
   }

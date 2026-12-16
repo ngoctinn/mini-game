@@ -174,11 +174,25 @@
 
 .card-face-front.is-matched {
   background-color: var(--color-lime);
+  border-color: var(--color-jade);
 }
 
 .card-face-front.is-mismatch {
-  background-color: var(--color-surface-warm);
+  background-color: color-mix(in srgb, var(--color-coral) 18%, var(--color-surface));
   border-color: var(--color-coral);
+  box-shadow: 0 0 0 2px var(--color-coral);
+}
+
+@keyframes card-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-1.5deg); }
+  40% { transform: translateX(6px) rotate(1.5deg); }
+  60% { transform: translateX(-4px) rotate(-1deg); }
+  80% { transform: translateX(4px) rotate(1deg); }
+}
+
+.card-perspective.is-mismatch-shake {
+  animation: card-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,7 +7,7 @@ import { GameLoadingOverlay, SplashLoader } from './components/LoadingScreen';
 import { ResultPanel } from './components/ResultPanel';
 import { CARD_BACK_IMAGE, CARD_DECK } from './data/cards';
 import { useMemoryGame } from './hooks/useMemoryGame';
-import { IS_DEMO_MODE } from './services/api';
+import { IS_DEMO_MODE, prefetchLeaderboard } from './services/api';
 import { preloadImages } from './utils/shuffle';
 
 export function App() {
@@ -25,6 +25,8 @@ export function App() {
     let cancelled = false;
     const minDisplayMs = 420;
     const startedAt = performance.now();
+
+    prefetchLeaderboard();
 
     const imageUrls = ['/logo.png', CARD_BACK_IMAGE, ...CARD_DECK.map((c) => c.image)];
     const imagesReady = preloadImages(imageUrls, (loaded, total) => {
